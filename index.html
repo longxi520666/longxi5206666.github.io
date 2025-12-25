@@ -1,0 +1,898 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>彩虹小分队 - 趣味小游戏</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: "Comic Sans MS", "幼圆", sans-serif;
+        }
+        
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            overflow: hidden;
+        }
+        
+        /* 游戏容器 */
+        .game-container {
+            position: relative;
+            background: #f0f8ff;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+        
+        canvas {
+            display: block;
+        }
+        
+        /* 界面通用样式 */
+        .game-screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            background: rgba(255,255,255,0.95);
+            z-index: 10;
+        }
+        
+        .start-screen {
+            display: flex;
+        }
+        
+        .color-selection-screen {
+            display: none;
+        }
+        
+        .game-over-screen {
+            display: none;
+        }
+        
+        h1 {
+            color: #ff6b81;
+            font-size: 48px;
+            margin-bottom: 20px;
+            text-shadow: 2px 2px 0 #fff;
+            background: linear-gradient(to right, #ff8a00, #e52e71);
+            -webkit-background-clip: text;
+            color: transparent;
+        }
+        
+        h2 {
+            color: #4834d4;
+            font-size: 32px;
+            margin-bottom: 20px;
+        }
+        
+        p {
+            color: #4834d4;
+            font-size: 20px;
+            margin: 10px 0;
+        }
+        
+        .score-display {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            font-size: 24px;
+            font-weight: bold;
+            color: #2c3e50;
+            background: rgba(255,255,255,0.8);
+            padding: 8px 15px;
+            border-radius: 20px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+        }
+        
+        .level-display {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            font-size: 24px;
+            font-weight: bold;
+            color: #2c3e50;
+            background: rgba(255,255,255,0.8);
+            padding: 8px 15px;
+            border-radius: 20px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+        }
+        
+        /* 颜色切换提示样式 */
+        .color-switch-hint {
+            position: absolute;
+            top: 80px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 20px;
+            font-weight: bold;
+            color: #fff;
+            background: rgba(0,0,0,0.7);
+            padding: 8px 20px;
+            border-radius: 20px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.3);
+            display: none;
+            z-index: 15;
+        }
+        
+        /* 关卡解锁颜色提示 */
+        .level-color-hint {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 40px;
+            font-weight: bold;
+            color: #fff;
+            background: rgba(0,0,0,0.8);
+            padding: 20px 40px;
+            border-radius: 20px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.5);
+            display: none;
+            z-index: 20;
+        }
+        
+        .color-progress {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 10px;
+            background: rgba(255,255,255,0.8);
+            padding: 10px 20px;
+            border-radius: 30px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+        }
+        
+        .color-progress-item {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            border: 2px solid #fff;
+            opacity: 0.5;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+        
+        .color-progress-item.active {
+            opacity: 1;
+            transform: scale(1.2);
+            box-shadow: 0 0 10px rgba(255,255,255,0.8);
+        }
+        
+        .color-progress-item.current {
+            transform: scale(1.3);
+            box-shadow: 0 0 15px rgba(255,255,255,1);
+            border: 3px solid #ffff00;
+        }
+        
+        /* 按钮样式 */
+        .btn {
+            padding: 15px 40px;
+            font-size: 22px;
+            font-weight: bold;
+            color: white;
+            background: linear-gradient(to right, #ff416c, #ff4b2b);
+            border: none;
+            border-radius: 30px;
+            cursor: pointer;
+            margin-top: 30px;
+            box-shadow: 0 5px 15px rgba(255,75,43,0.4);
+            transition: all 0.3s ease;
+        }
+        
+        .btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 20px rgba(255,75,43,0.6);
+        }
+        
+        .btn:active {
+            transform: translateY(1px);
+        }
+        
+        /* 颜色选择按钮 */
+        .color-buttons {
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+            justify-content: center;
+            margin: 20px 0;
+            max-width: 500px;
+        }
+        
+        .color-btn {
+            width: 70px;
+            height: 70px;
+            border-radius: 50%;
+            border: 3px solid white;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+        }
+        
+        .color-btn:hover {
+            transform: scale(1.1);
+            box-shadow: 0 6px 12px rgba(0,0,0,0.3);
+        }
+        
+        .color-btn.selected {
+            transform: scale(1.2);
+            box-shadow: 0 0 20px rgba(255,255,255,0.8);
+        }
+        
+        /* 游戏说明 */
+        .instructions {
+            background: rgba(255,255,255,0.8);
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            max-width: 400px;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <!-- 开始界面 -->
+        <div class="game-screen start-screen" id="startScreen">
+            <h1>🌈 彩虹小分队 🌈</h1>
+            <div class="instructions">
+                <p>🎮 用 <strong>方向键</strong> 控制彩色小球移动</p>
+                <p>✨ 每升一级自动解锁并切换新颜色</p>
+                <p>☁️ 躲避乌云障碍，碰到就结束</p>
+                <p>🎯 7级解锁彩虹球，得分翻倍+无敌</p>
+                <p>🔄 <strong>点击底部颜色球</strong> 可手动切换</p>
+                <p>⚠️ 高难度模式：障碍更多更快！</p>
+            </div>
+            <button class="btn" id="startBtn">开始游戏</button>
+        </div>
+        
+        <!-- 颜色选择界面（简化，仅初始颜色） -->
+        <div class="game-screen color-selection-screen" id="colorSelectionScreen">
+            <h2>🎨 选择初始颜色（1级）</h2>
+            <div class="color-buttons">
+                <div class="color-btn" style="background: #ff0000;" data-color="red"></div>
+            </div>
+            <button class="btn" id="confirmColorBtn">确认开始</button>
+        </div>
+        
+        <!-- 游戏结束界面 -->
+        <div class="game-screen game-over-screen" id="gameOverScreen">
+            <h1>😵 游戏结束 😵</h1>
+            <p>最终得分: <span id="finalScore">0</span></p>
+            <p>最高关卡: <span id="finalLevel">1</span></p>
+            <p>解锁颜色: <span id="unlockedColors">1</span>/7</p>
+            <button class="btn" id="restartBtn">再来一局</button>
+        </div>
+        
+        <!-- 游戏画布 -->
+        <canvas id="gameCanvas" width="800" height="600"></canvas>
+        
+        <!-- 分数和关卡显示 -->
+        <div class="score-display">得分: <span id="score">0</span></div>
+        <div class="level-display">关卡: <span id="level">1</span></div>
+        
+        <!-- 提示弹窗 -->
+        <div class="color-switch-hint" id="colorSwitchHint">点击颜色球切换小球颜色！</div>
+        <div class="level-color-hint" id="levelColorHint">解锁红色！</div>
+        
+        <!-- 颜色收集进度 -->
+        <div class="color-progress">
+            <div class="color-progress-item" style="background: #ff0000;" data-color="red"></div>
+            <div class="color-progress-item" style="background: #ff9900;" data-color="orange"></div>
+            <div class="color-progress-item" style="background: #ffff00;" data-color="yellow"></div>
+            <div class="color-progress-item" style="background: #00ff00;" data-color="green"></div>
+            <div class="color-progress-item" style="background: #00ffff;" data-color="cyan"></div>
+            <div class="color-progress-item" style="background: #0000ff;" data-color="blue"></div>
+            <div class="color-progress-item" style="background: #9900ff;" data-color="purple"></div>
+        </div>
+    </div>
+
+    <script>
+        // 获取DOM元素
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const startScreen = document.getElementById('startScreen');
+        const colorSelectionScreen = document.getElementById('colorSelectionScreen');
+        const gameOverScreen = document.getElementById('gameOverScreen');
+        const startBtn = document.getElementById('startBtn');
+        const confirmColorBtn = document.getElementById('confirmColorBtn');
+        const restartBtn = document.getElementById('restartBtn');
+        const scoreElement = document.getElementById('score');
+        const levelElement = document.getElementById('level');
+        const finalScoreElement = document.getElementById('finalScore');
+        const finalLevelElement = document.getElementById('finalLevel');
+        const unlockedColorsElement = document.getElementById('unlockedColors');
+        const colorButtons = document.querySelectorAll('.color-btn');
+        const colorProgressItems = document.querySelectorAll('.color-progress-item');
+        const colorSwitchHint = document.getElementById('colorSwitchHint');
+        const levelColorHint = document.getElementById('levelColorHint');
+        
+        // 颜色配置 - 按关卡绑定颜色
+        const colorConfig = {
+            red: { hex: '#ff0000', level: 1, unlocked: true },
+            orange: { hex: '#ff9900', level: 2, unlocked: false },
+            yellow: { hex: '#ffff00', level: 3, unlocked: false },
+            green: { hex: '#00ff00', level: 4, unlocked: false },
+            cyan: { hex: '#00ffff', level: 5, unlocked: false },
+            blue: { hex: '#0000ff', level: 6, unlocked: false },
+            purple: { hex: '#9900ff', level: 7, unlocked: false }
+        };
+        
+        // 关卡-颜色映射（核心：按关卡自动解锁）
+        const levelToColor = {
+            1: 'red',
+            2: 'orange',
+            3: 'yellow',
+            4: 'green',
+            5: 'cyan',
+            6: 'blue',
+            7: 'purple'
+        };
+        
+        // 游戏参数（高难度配置）
+        let gameRunning = false;
+        let score = 0;
+        let level = 1;
+        const playerSize = 40;
+        let playerX = canvas.width / 2 - playerSize / 2;
+        let playerY = canvas.height / 2 - playerSize / 2;
+        const playerSpeed = 5; // 降低玩家移动速度（从7→5）
+        let selectedColor = 'red'; // 当前选中颜色
+        let isRainbowMode = false; // 7级解锁彩虹模式
+        let unlockedColorsCount = 1; // 已解锁颜色数量
+        
+        // 控制方向
+        const keys = {
+            ArrowUp: false,
+            ArrowDown: false,
+            ArrowLeft: false,
+            ArrowRight: false
+        };
+        
+        // 道具和障碍（高难度配置）
+        let items = [];
+        let obstacles = [];
+        const itemSize = 25; // 缩小道具尺寸（从30→25）
+        const obstacleSize = 60; // 增大障碍尺寸（从50→60）
+        const itemSpawnRate = 1000; // 道具生成更慢（从600→1000）
+        const obstacleSpawnRate = 2000; // 障碍生成更快（从5000→2000）
+        
+        // 关卡配置（高难度：升级分数高，速度增长快）
+        const levelConfig = [
+            { scoreToNext: 15, itemSpeed: 1.5, obstacleSpeed: 1.0 }, // 1级（升级分5→15，速度翻倍）
+            { scoreToNext: 30, itemSpeed: 1.8, obstacleSpeed: 1.2 }, // 2级
+            { scoreToNext: 50, itemSpeed: 2.1, obstacleSpeed: 1.4 }, // 3级
+            { scoreToNext: 80, itemSpeed: 2.4, obstacleSpeed: 1.6 }, // 4级
+            { scoreToNext: 120, itemSpeed: 2.7, obstacleSpeed: 1.8 }, // 5级
+            { scoreToNext: 170, itemSpeed: 3.0, obstacleSpeed: 2.0 }, // 6级
+            { scoreToNext: 230, itemSpeed: 3.3, obstacleSpeed: 2.2 }, // 7级+
+            { scoreToNext: 300, itemSpeed: 3.6, obstacleSpeed: 2.4 } // 彩虹模式后
+        ];
+        
+        // 初始化游戏
+        function initGame() {
+            // 重置颜色解锁状态
+            for (const color in colorConfig) {
+                colorConfig[color].unlocked = color === 'red'; // 仅初始红色解锁
+            }
+            
+            // 重置游戏参数
+            score = 0;
+            level = 1;
+            playerX = canvas.width / 2 - playerSize / 2;
+            playerY = canvas.height / 2 - playerSize / 2;
+            items = [];
+            obstacles = [];
+            isRainbowMode = false;
+            unlockedColorsCount = 1;
+            selectedColor = 'red';
+            
+            // 更新UI
+            scoreElement.textContent = score;
+            levelElement.textContent = level;
+            updateColorProgress();
+            
+            // 隐藏界面，显示游戏
+            startScreen.style.display = 'none';
+            colorSelectionScreen.style.display = 'none';
+            gameOverScreen.style.display = 'none';
+            
+            gameRunning = true;
+            
+            // 开始生成道具和障碍
+            startSpawningItems();
+            startSpawningObstacles();
+            
+            // 开始游戏循环
+            gameLoop();
+            
+            // 显示操作提示
+            setTimeout(() => {
+                showColorSwitchHint();
+            }, 2000);
+        }
+        
+        // 显示颜色切换提示
+        function showColorSwitchHint() {
+            colorSwitchHint.style.display = 'block';
+            setTimeout(() => {
+                colorSwitchHint.style.display = 'none';
+            }, 3000);
+        }
+        
+        // 显示关卡解锁颜色提示
+        function showLevelColorHint(colorName) {
+            const colorCN = {
+                red: '红色',
+                orange: '橙色',
+                yellow: '黄色',
+                green: '绿色',
+                cyan: '青色',
+                blue: '蓝色',
+                purple: '紫色'
+            };
+            
+            levelColorHint.textContent = `🎉 ${level}级解锁${colorCN[colorName]}！`;
+            levelColorHint.style.display = 'block';
+            
+            // 自动切换到新解锁的颜色
+            selectedColor = colorName;
+            
+            setTimeout(() => {
+                levelColorHint.style.display = 'none';
+                gameRunning = true; // 恢复游戏运行
+            }, 1500);
+        }
+        
+        // 玩家绘制（核心：支持彩虹渐变）
+        function drawPlayer() {
+            ctx.beginPath();
+            ctx.arc(playerX + playerSize/2, playerY + playerSize/2, playerSize/2, 0, Math.PI * 2);
+            
+            if (isRainbowMode) {
+                // 7级解锁：七彩渐变效果
+                const gradient = ctx.createLinearGradient(playerX, playerY, playerX + playerSize, playerY + playerSize);
+                gradient.addColorStop(0, '#ff0000');
+                gradient.addColorStop(0.17, '#ff9900');
+                gradient.addColorStop(0.33, '#ffff00');
+                gradient.addColorStop(0.5, '#00ff00');
+                gradient.addColorStop(0.67, '#00ffff');
+                gradient.addColorStop(0.83, '#0000ff');
+                gradient.addColorStop(1, '#9900ff');
+                ctx.fillStyle = gradient;
+            } else {
+                // 普通模式：当前选中颜色
+                ctx.fillStyle = colorConfig[selectedColor].hex;
+            }
+            
+            ctx.fill();
+            ctx.strokeStyle = '#fff';
+            ctx.lineWidth = 3;
+            ctx.stroke();
+        }
+        
+        // 生成道具（匹配当前关卡解锁的颜色）
+        function spawnItem() {
+            if (!gameRunning) return;
+            
+            const currentConfig = level <= levelConfig.length ? levelConfig[level-1] : levelConfig[levelConfig.length-1];
+            
+            // 只生成已解锁的颜色道具
+            const unlockedColors = Object.keys(colorConfig).filter(c => colorConfig[c].unlocked);
+            const randomColor = unlockedColors[Math.floor(Math.random() * unlockedColors.length)];
+            
+            // 随机位置（边缘生成）
+            const side = Math.floor(Math.random() * 4);
+            let x, y;
+            
+            switch(side) {
+                case 0: // 上
+                    x = Math.random() * (canvas.width - itemSize);
+                    y = -itemSize;
+                    break;
+                case 1: // 右
+                    x = canvas.width;
+                    y = Math.random() * (canvas.height - itemSize);
+                    break;
+                case 2: // 下
+                    x = Math.random() * (canvas.width - itemSize);
+                    y = canvas.height;
+                    break;
+                case 3: // 左
+                    x = -itemSize;
+                    y = Math.random() * (canvas.height - itemSize);
+                    break;
+            }
+            
+            items.push({
+                x: x,
+                y: y,
+                size: itemSize,
+                speed: currentConfig.itemSpeed,
+                directionX: (playerX - x) / 80, // 道具追踪更紧密（从100→80）
+                directionY: (playerY - y) / 80,
+                color: randomColor,
+                colorHex: colorConfig[randomColor].hex
+            });
+            
+            // 调整生成速率（难度递增幅度大）
+            clearInterval(itemInterval);
+            const newItemRate = Math.max(600, itemSpawnRate - (level - 1) * 50); // 道具生成越来越慢
+            itemInterval = setInterval(spawnItem, newItemRate);
+        }
+        
+        // 生成障碍（高难度：快速度+小安全区）
+        function spawnObstacle() {
+            if (!gameRunning) return;
+            
+            const currentConfig = level <= levelConfig.length ? levelConfig[level-1] : levelConfig[levelConfig.length-1];
+            
+            // 随机位置（小安全区）
+            let x = Math.random() * (canvas.width - obstacleSize);
+            let y = Math.random() * (canvas.height - obstacleSize);
+            
+            // 小安全区：仅100px范围避开玩家（从250→100）
+            if (
+                x > playerX - 100 && x < playerX + 100 &&
+                y > playerY - 100 && y < playerY + 100
+            ) {
+                x = Math.random() > 0.5 ? -obstacleSize : canvas.width;
+                y = Math.random() * canvas.height;
+            }
+            
+            obstacles.push({
+                x: x,
+                y: y,
+                size: obstacleSize,
+                speed: currentConfig.obstacleSpeed,
+                directionX: (Math.random() - 0.5) * 2.0, // 高随机性（从1.2→2.0）
+                directionY: (Math.random() - 0.5) * 2.0
+            });
+            
+            // 调整生成速率（障碍生成越来越快）
+            clearInterval(obstacleInterval);
+            const newObstacleRate = Math.max(1000, obstacleSpawnRate - (level - 1) * 150); // 从4000→1000下限
+            obstacleInterval = setInterval(spawnObstacle, newObstacleRate);
+        }
+        
+        // 绘制道具
+        function drawItems() {
+            items.forEach(item => {
+                ctx.fillStyle = item.colorHex;
+                ctx.beginPath();
+                ctx.rect(item.x, item.y, item.size, item.size);
+                ctx.fill();
+                ctx.strokeStyle = '#fff';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+                
+                // 绘制颜色小点
+                ctx.fillStyle = '#fff';
+                ctx.beginPath();
+                ctx.arc(item.x + item.size/2, item.y + item.size/2, 5, 0, Math.PI * 2);
+                ctx.fill();
+            });
+        }
+        
+        // 绘制障碍
+        function drawObstacles() {
+            obstacles.forEach(obstacle => {
+                // 乌云样式
+                ctx.fillStyle = '#485460';
+                ctx.beginPath();
+                ctx.arc(obstacle.x + obstacle.size/2, obstacle.y + obstacle.size/2, obstacle.size/2, 0, Math.PI * 2);
+                ctx.fill();
+                
+                // 乌云细节
+                ctx.fillStyle = '#57606f';
+                ctx.beginPath();
+                ctx.arc(obstacle.x + obstacle.size/4, obstacle.y + obstacle.size/3, obstacle.size/3, 0, Math.PI * 2);
+                ctx.fill();
+                
+                ctx.beginPath();
+                ctx.arc(obstacle.x + obstacle.size*3/4, obstacle.y + obstacle.size/3, obstacle.size/3, 0, Math.PI * 2);
+                ctx.fill();
+                
+                ctx.beginPath();
+                ctx.arc(obstacle.x + obstacle.size/2, obstacle.y + obstacle.size*2/3, obstacle.size/3, 0, Math.PI * 2);
+                ctx.fill();
+            });
+        }
+        
+        // 更新颜色进度（标记已解锁+当前选中）
+        function updateColorProgress() {
+            // 重置所有进度项
+            colorProgressItems.forEach(item => {
+                item.classList.remove('active', 'current');
+            });
+            
+            // 标记已解锁的颜色
+            unlockedColorsCount = 0;
+            for (const color in colorConfig) {
+                if (colorConfig[color].unlocked) {
+                    const progressItem = document.querySelector(`.color-progress-item[data-color="${color}"]`);
+                    if (progressItem) {
+                        progressItem.classList.add('active');
+                        // 标记当前选中的颜色
+                        if (color === selectedColor) {
+                            progressItem.classList.add('current');
+                        }
+                    }
+                    unlockedColorsCount++;
+                }
+            }
+            
+            // 7级解锁彩虹模式（所有颜色解锁）
+            if (unlockedColorsCount === 7 && !isRainbowMode) {
+                activateRainbowMode();
+            }
+        }
+        
+        // 激活彩虹模式（7级终极奖励）
+        function activateRainbowMode() {
+            isRainbowMode = true;
+            
+            // 显示彩虹模式提示
+            ctx.fillStyle = 'rgba(255,255,255,0.9)';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.fillStyle = '#ff6b81';
+            ctx.font = '60px Comic Sans MS';
+            ctx.textAlign = 'center';
+            ctx.fillText('🌈 彩虹模式解锁！', canvas.width/2, canvas.height/2);
+            ctx.font = '30px Comic Sans MS';
+            ctx.fillText('得分翻倍！无敌状态！', canvas.width/2, canvas.height/2 + 60);
+            
+            // 短暂暂停
+            gameRunning = false;
+            setTimeout(() => {
+                gameRunning = true;
+            }, 2000);
+        }
+        
+        // 更新游戏状态
+        function updateGame() {
+            if (!gameRunning) return;
+            
+            // 玩家移动
+            if (keys.ArrowUp && playerY > 0) {
+                playerY -= playerSpeed;
+            }
+            if (keys.ArrowDown && playerY < canvas.height - playerSize) {
+                playerY += playerSpeed;
+            }
+            if (keys.ArrowLeft && playerX > 0) {
+                playerX -= playerSpeed;
+            }
+            if (keys.ArrowRight && playerX < canvas.width - playerSize) {
+                playerX += playerSpeed;
+            }
+            
+            const currentConfig = level <= levelConfig.length ? levelConfig[level-1] : levelConfig[levelConfig.length-1];
+            
+            // 更新道具位置
+            items.forEach((item, index) => {
+                item.x += item.directionX * item.speed;
+                item.y += item.directionY * item.speed;
+                
+                // 碰撞检测（收集道具）
+                if (
+                    playerX < item.x + item.size &&
+                    playerX + playerSize > item.x &&
+                    playerY < item.y + item.size &&
+                    playerY + playerSize > item.y
+                ) {
+                    // 加分（彩虹模式翻倍）
+                    const points = isRainbowMode ? 4 : 1;
+                    score += points;
+                    scoreElement.textContent = score;
+                    
+                    // 移除道具
+                    items.splice(index, 1);
+                    
+                    // 检查是否升级
+                    checkLevelUp();
+                }
+                
+                // 移除超出画布的道具
+                if (
+                    item.x < -item.size || 
+                    item.x > canvas.width || 
+                    item.y < -item.size || 
+                    item.y > canvas.height
+                ) {
+                    items.splice(index, 1);
+                }
+            });
+            
+            // 更新障碍位置
+            obstacles.forEach((obstacle, index) => {
+                obstacle.x += obstacle.directionX * obstacle.speed;
+                obstacle.y += obstacle.directionY * obstacle.speed;
+                
+                // 边界反弹
+                if (obstacle.x < 0 || obstacle.x > canvas.width - obstacleSize) {
+                    obstacle.directionX *= -1;
+                }
+                if (obstacle.y < 0 || obstacle.y > canvas.height - obstacleSize) {
+                    obstacle.directionY *= -1;
+                }
+                
+                // 碰撞检测（彩虹模式无敌）
+                if (!isRainbowMode && 
+                    playerX < obstacle.x + obstacle.size &&
+                    playerX + playerSize > obstacle.x &&
+                    playerY < obstacle.y + obstacle.size &&
+                    playerY + playerSize > obstacle.y
+                ) {
+                    gameOver();
+                }
+            });
+        }
+        
+        // 检查升级（核心：按关卡解锁颜色）
+        function checkLevelUp() {
+            const currentConfig = level <= levelConfig.length ? levelConfig[level-1] : levelConfig[levelConfig.length-1];
+            
+            if (score >= currentConfig.scoreToNext) {
+                level += 1;
+                levelElement.textContent = level;
+                
+                // 关卡提升提示
+                ctx.fillStyle = 'rgba(255,255,255,0.8)';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+                ctx.fillStyle = '#ff6b81';
+                ctx.font = '60px Comic Sans MS';
+                ctx.textAlign = 'center';
+                ctx.fillText(`关卡 ${level}`, canvas.width/2, canvas.height/2);
+                ctx.font = '30px Comic Sans MS';
+                ctx.fillText('继续加油！', canvas.width/2, canvas.height/2 + 60);
+                
+                // 短暂暂停
+                gameRunning = false;
+                setTimeout(() => {
+                    // 解锁对应关卡的颜色
+                    const newColor = levelToColor[level] || levelToColor[7];
+                    if (newColor && !colorConfig[newColor].unlocked) {
+                        colorConfig[newColor].unlocked = true;
+                        updateColorProgress();
+                        showLevelColorHint(newColor); // 显示解锁提示+自动切换颜色
+                    } else {
+                        gameRunning = true; // 已解锁过该颜色，直接恢复游戏
+                    }
+                }, 1000);
+            }
+        }
+        
+        // 游戏结束
+        function gameOver() {
+            gameRunning = false;
+            clearInterval(itemInterval);
+            clearInterval(obstacleInterval);
+            
+            // 更新结束界面
+            finalScoreElement.textContent = score;
+            finalLevelElement.textContent = level;
+            unlockedColorsElement.textContent = unlockedColorsCount;
+            gameOverScreen.style.display = 'flex';
+        }
+        
+        // 开始生成道具
+        let itemInterval;
+        function startSpawningItems() {
+            itemInterval = setInterval(spawnItem, itemSpawnRate);
+        }
+        
+        // 开始生成障碍
+        let obstacleInterval;
+        function startSpawningObstacles() {
+            obstacleInterval = setInterval(spawnObstacle, obstacleSpawnRate);
+        }
+        
+        // 游戏循环
+        function gameLoop() {
+            // 清空画布
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            // 绘制背景（渐变天空）
+            const bgGradient = ctx.createLinearGradient(0, 0, 0, canvas.height);
+            bgGradient.addColorStop(0, '#87CEEB');
+            bgGradient.addColorStop(1, '#B0E0E6');
+            ctx.fillStyle = bgGradient;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            if (gameRunning) {
+                updateGame();
+            }
+            
+            // 绘制游戏元素
+            drawPlayer();
+            drawItems();
+            drawObstacles();
+            
+            // 继续循环
+            requestAnimationFrame(gameLoop);
+        }
+        
+        // 颜色选择事件（初始颜色）
+        colorButtons.forEach(btn => {
+            btn.addEventListener('click', () => {
+                colorButtons.forEach(b => b.classList.remove('selected'));
+                btn.classList.add('selected');
+                selectedColor = btn.dataset.color;
+            });
+        });
+        
+        // 点击底部颜色球手动切换（仅已解锁）
+        colorProgressItems.forEach(item => {
+            item.addEventListener('click', () => {
+                const color = item.dataset.color;
+                // 只有已解锁的颜色才能切换
+                if (colorConfig[color].unlocked && !isRainbowMode) {
+                    selectedColor = color;
+                    updateColorProgress();
+                    
+                    // 显示切换提示
+                    const colorCN = {
+                        red: '红色',
+                        orange: '橙色',
+                        yellow: '黄色',
+                        green: '绿色',
+                        cyan: '青色',
+                        blue: '蓝色',
+                        purple: '紫色'
+                    };
+                    colorSwitchHint.textContent = `已切换为${colorCN[color]}！`;
+                    colorSwitchHint.style.display = 'block';
+                    setTimeout(() => {
+                        colorSwitchHint.style.display = 'none';
+                    }, 1500);
+                }
+            });
+        });
+        
+        // 键盘控制
+        document.addEventListener('keydown', (e) => {
+            if (keys.hasOwnProperty(e.key)) {
+                keys[e.key] = true;
+            }
+        });
+        
+        document.addEventListener('keyup', (e) => {
+            if (keys.hasOwnProperty(e.key)) {
+                keys[e.key] = false;
+            }
+        });
+        
+        // 按钮事件
+        startBtn.addEventListener('click', () => {
+            startScreen.style.display = 'none';
+            colorSelectionScreen.style.display = 'flex';
+            // 默认选中红色
+            colorButtons[0].classList.add('selected');
+            selectedColor = colorButtons[0].dataset.color;
+        });
+        
+        confirmColorBtn.addEventListener('click', initGame);
+        restartBtn.addEventListener('click', () => {
+            gameOverScreen.style.display = 'none';
+            startScreen.style.display = 'flex';
+        });
+        
+        // 初始绘制
+        gameLoop();
+    </script>
+</body>
+</html>
